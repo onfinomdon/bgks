@@ -39,3 +39,12 @@ export function loadSchema(schemaPath = DEFAULT_SCHEMA_PATH) {
   return schema;
 }
 
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Validate metadata against the declarative JSON schema (draft 2020-12 subset)
+ * and the project's slug/checksum formula extensions.
+ * Returns a sorted list of violation codes such as "missing:title" or "invalid:slug".
+ */
