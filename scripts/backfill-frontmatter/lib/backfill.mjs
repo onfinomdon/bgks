@@ -42,3 +42,88 @@ function collectMarkdownFiles(directory) {
  *  - 'backfill': writes canonical frontmatter for documents missing it;
  *    reports but never overwrites existing frontmatter that conflicts
  */
+export function backfillFrontmatter(rootDir, options = {}) {
+  const {
+    contentRoot = DEFAULT_CONTENT_ROOT,
+    schemaPath,
+    dryRun = false,
+    mode = 'backfill',
+    generatedAt = new Date().toISOString(),
+  } = options;
+  if (mode !== 'check' && mode !== 'backfill') {
+    throw new BackfillError('INVALID_MODE', `Unsupported mode: ${mode}`);
+  }
+
+  const schema = loadSchema(schemaPath);
+  const absoluteContent = path.resolve(rootDir, contentRoot);
+  const filenames = collectMarkdownFiles(absoluteContent);
+  const report = createReport(generatedAt);
+  report.totalFiles = filenames.length;
+
+  for (const filename of filenames) {
+    const relativeFile = `${contentRoot.replace(/\\/g, '/').replace(/\/$/, '')}/${filename}`;
+    const filePath = path.join(absoluteContent, filename);
+
+    let content;
+    try {
+      content = fs.readFileSync(filePath, 'utf8');
+    } catch (error) {
+      recordIssue(report, { file: relativeFile, issues: ['READ_FAILED'], action: 'none' });
+      continue;
+    }
+
+    let parsed;
+    let derived;
+    try {
+      parsed = parseFrontmatter(content);
+      derived = deriveMetadata(filename, content);
+    } catch (error) {
+      recordIssue(report, {
+        file: relativeFile,
+        issues: [error.code ?? 'DERIVE_FAILED'],
+        action: 'none',
+      });
+      continue;
+    }
+
+    const schemaViolations = parsed.metadata ? validateMetadata(parsed.metadata, schema) : [];
+    const conflicts = parsed.metadata ? findConflicts(parsed.metadata, derived) : [];
+    const issues = [
+      ...parsed.violations,
+      ...schemaViolations,
+      ...conflicts.map((conflict) => `${conflict.reason}:${conflict.field}`),
+    ];
+
+    if (parsed.metadata === null) {
+      if (mode === 'check' || dryRun) {
+        recordIssue(report, {
+          file: relativeFile,
+          issues: ['MISSING_FRONTMATTER', ...issues],
+          action: mode === 'check' ? 'none' : 'planned',
+        });
+        continue;
+      }
+      const next = serializeFrontmatter(derived, parsed.body);
+      fs.writeFileSync(filePath, next, 'utf8');
+      report.backfilled += 1;
+      report.valid += 1;
+      report.categoryCounts[derived.category] = (report.categoryCounts[derived.category] ?? 0) + 1;
+      continue;
+    }
+
+    if (issues.length === 0) {
+      report.unchanged += 1;
+      report.valid += 1;
+      report.categoryCounts[derived.category] = (report.categoryCounts[derived.category] ?? 0) + 1;
+      continue;
+    }
+
+    recordIssue(report, {
+      file: relativeFile,
+      issues,
+      action: 'conflict',
+    });
+  }
+
+  return report;
+}
