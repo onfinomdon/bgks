@@ -21,3 +21,24 @@ export class BackfillError extends Error {
   }
 }
 
+function collectMarkdownFiles(directory) {
+  let dirents;
+  try {
+    dirents = fs.readdirSync(directory, { withFileTypes: true });
+  } catch (error) {
+    throw new BackfillError('CONTENT_UNREADABLE', `Cannot read article directory: ${directory}`, error);
+  }
+  return dirents
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/**
+ * Inspect or backfill frontmatter for every Markdown article under a content root.
+ *
+ * modes:
+ *  - 'check': read-only validation, records missing fields and conflicts
+ *  - 'backfill': writes canonical frontmatter for documents missing it;
+ *    reports but never overwrites existing frontmatter that conflicts
+ */
