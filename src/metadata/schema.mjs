@@ -18,3 +18,24 @@ export const REQUIRED_FIELDS = [
 
 export const ALLOWED_STATUSES = ['draft', 'published', 'needs-review'];
 
+export class MetadataError extends Error {
+  constructor(code, message, cause) {
+    super(message, cause === undefined ? undefined : { cause });
+    this.name = 'MetadataError';
+    this.code = code;
+  }
+}
+
+export function loadSchema(schemaPath = DEFAULT_SCHEMA_PATH) {
+  let schema;
+  try {
+    schema = JSON.parse(fs.readFileSync(schemaPath, 'utf8'));
+  } catch (error) {
+    throw new MetadataError('SCHEMA_UNREADABLE', `Cannot read metadata schema: ${schemaPath}`, error);
+  }
+  if (!schema || typeof schema !== 'object' || !Array.isArray(schema.required)) {
+    throw new MetadataError('SCHEMA_INVALID', `Metadata schema is invalid: ${schemaPath}`);
+  }
+  return schema;
+}
+
