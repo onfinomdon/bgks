@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bgks.local/schemas/metadata-schema.json",
+  "title": "Article frontmatter metadata",
+  "description": "Unified frontmatter contract for all Markdown articles under content/articles/<year>/.",
+  "type": "object",
+  "required": [
+    "title",
+    "source",
+    "category",
+    "published_year",
+    "slug",
+    "checksum",
+    "status"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Article title extracted from the first body line before the first '✅' separator."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Publication/source label taken from the last '-' segment of the filename stem."
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "财经观察",
+        "技巧攻略",
+        "科普教程",
+        "评测推荐",
+        "专栏访谈",
+        "热点快报",
+        "综合资讯"
+      ],
+      "description": "Controlled category vocabulary determined by the ordered keyword rules in x-category-rules."
+    },
+    "published_year": {
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2100,
+      "description": "Four-digit year prefix from the article filename."
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^y\\d{4}-[a-f0-9]{12}$",
+      "description": "Stable ASCII identifier: y<published_year>-<first 12 hex chars of sha256(filename stem)>."
+    },
+    "checksum": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hex digest of the body (frontmatter excluded) after CRLF-to-LF normalization."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "published", "needs-review"],
+      "description": "Lifecycle state: published for verified backfill, needs-review for manually flagged documents."
+    }
+  },
+  "x-frontmatter-delimiter": "---",
+  "x-slug-formula": "y<published_year>-sha256(filename stem in UTF-8).slice(0, 12)",
+  "x-checksum-formula": "sha256(body.replace(/\\r\\n/g, '\\n'))",
+  "x-category-rules": [
+    {
+      "category": "财经观察",
+      "keywords": ["财经", "金融", "证券", "汇市", "投资", "市场", "基金", "产业", "企业", "宏观", "经济", "消费", "版图", "信托", "保险", "地产"]
+    },
+    {
+      "category": "技巧攻略",
+      "keywords": ["技巧", "攻略", "玩法", "打法", "教程", "指南", "公式", "规律", "口诀", "计划", "推算", "计算", "杀号", "倍投", "走势", "预测", "秘籍", "方案", "方法", "分析", "复盘"]
+    },
+    {
+      "category": "科普教程",
+      "keywords": ["科普", "常识", "讲解", "知识", "入门", "合法", "靠谱", "是什么", "怎么填", "在哪里", "疑问"]
+    },
+    {
+      "category": "评测推荐",
+      "keywords": ["测评", "评测", "推荐", "精选", "严选", "榜单", "必读", "对比", "怎么选", "实测"]
+    },
+    {
+      "category": "专栏访谈",
+      "keywords": ["专栏", "访谈", "述评", "纪实", "周报", "日报", "手记", "访谈录", "智库"]
+    },
+    {
+      "category": "热点快报",
+      "keywords": ["快报", "焦点", "要闻", "热搜", "热点", "速递", "速闻", "速览", "首发", "上线", "直击", "风讯", "焦报", "观察", "洞察", "万象", "前列", "甄选"]
+    }
+  ],
+  "x-default-category": "综合资讯"
+}
