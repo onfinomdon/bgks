@@ -40,3 +40,26 @@ export function sha256(text) {
 export function normalizeBody(body) {
   return body.replace(/\r\n/g, '\n');
 }
+
+export function computeChecksum(body) {
+  return sha256(normalizeBody(body));
+}
+
+export function computeSlug(filenameStem, publishedYear) {
+  return `y${publishedYear}-${sha256(filenameStem).slice(0, 12)}`;
+}
+
+export function classifyCategory(titleOrFilename) {
+  const text = String(titleOrFilename ?? '');
+  for (const rule of CATEGORY_KEYWORDS) {
+    if (rule.keywords.some((keyword) => text.includes(keyword))) {
+      return rule.category;
+    }
+  }
+  return DEFAULT_CATEGORY;
+}
+
+/**
+ * Parse a Markdown document into optional frontmatter metadata and body text.
+ * Preserves the original line endings of the body; supports both CRLF and LF.
+ */
