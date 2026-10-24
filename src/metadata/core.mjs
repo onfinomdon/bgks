@@ -161,3 +161,44 @@ export function extractTitle(body) {
   }
   return title;
 }
+
+export function deriveMetadata(filename, content) {
+  const file = extractFilenameFields(filename);
+  const { body } = parseFrontmatter(content);
+  const title = extractTitle(body);
+  return {
+    title,
+    source: file.source,
+    category: classifyCategory(`${filename} ${title}`),
+    published_year: file.publishedYear,
+    slug: file.slug,
+    checksum: computeChecksum(body),
+    status: 'published',
+  };
+}
+
+/**
+ * Compare declared metadata against derived values; return conflict entries.
+ */
+export function findConflicts(metadata, derived) {
+  const conflicts = [];
+  if (!metadata || typeof metadata !== 'object') {
+    return [{ field: '*', expected: null, actual: null, reason: 'MISSING_FRONTMATTER' }];
+  }
+  for (const [field, expected] of Object.entries(derived)) {
+    if (metadata[field] === undefined || metadata[field] === null || metadata[field] === '') {
+      conflicts.push({ field, expected, actual: metadata[field] ?? null, reason: 'MISSING_FIELD' });
+    } else if (metadata[field] !== expected) {
+      conflicts.push({ field, expected, actual: metadata[field], reason: 'VALUE_MISMATCH' });
+    }
+  }
+  return conflicts;
+}
+
+export function isCanonicalChecksum(value) {
+  return typeof value === 'string' && CHECKSUM_PATTERN.test(value);
+}
+
+export function isCanonicalSlug(value) {
+  return typeof value === 'string' && SLUG_PATTERN.test(value);
+}
