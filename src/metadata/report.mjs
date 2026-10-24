@@ -58,3 +58,15 @@ export function renderReportMarkdown(report) {
   }
   return lines.join('\n');
 }
+
+export function summarizeFields(issues) {
+  const byField = {};
+  for (const field of REQUIRED_FIELDS) {
+    byField[field] = 0;
+  }
+  for (const issue of issues) {
+    const field = issue.split(':')[1] ?? issue;
+    byField[field] = (byField[field] ?? 0) + 1;
+  }
+  return byField;
+}
