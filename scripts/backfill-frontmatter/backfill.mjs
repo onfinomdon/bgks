@@ -24,3 +24,45 @@ Options:
   --no-report         Do not write report files
   -h, --help          Show this help
 `;
+
+function parseArgs(argv) {
+  const options = { root: DEFAULT_ROOT, mode: 'backfill', dryRun: false, writeReport: true };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    switch (arg) {
+      case '--check':
+        options.mode = 'check';
+        break;
+      case '--dry-run':
+        options.dryRun = true;
+        break;
+      case '--no-report':
+        options.writeReport = false;
+        break;
+      case '--help':
+      case '-h':
+        options.help = true;
+        break;
+      case '--root':
+      case '--content':
+      case '--schema':
+      case '--report-json':
+      case '--report-md': {
+        const value = argv[i + 1];
+        if (!value || value.startsWith('--')) {
+          throw new BackfillError('MISSING_OPTION_VALUE', `Option ${arg} requires a value`);
+        }
+        if (arg === '--root') options.root = path.resolve(value);
+        if (arg === '--content') options.contentRoot = value;
+        if (arg === '--schema') options.schemaPath = value;
+        if (arg === '--report-json') options.reportJson = value;
+        if (arg === '--report-md') options.reportMarkdown = value;
+        i += 1;
+        break;
+      }
+      default:
+        throw new BackfillError('UNKNOWN_OPTION', `Unknown option: ${arg}`);
+    }
+  }
+  return options;
+}
