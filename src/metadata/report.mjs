@@ -27,3 +27,34 @@ export function recordIssue(report, entry) {
   return normalized;
 }
 
+export function renderReportMarkdown(report) {
+  const lines = [
+    '# 元数据校验报告',
+    '',
+    `- 生成时间：${report.generatedAt}`,
+    `- 扫描文章数：${report.totalFiles}`,
+    `- 回填文章数：${report.backfilled}`,
+    `- 已规范文章数：${report.unchanged}`,
+    `- 校验通过数：${report.valid}`,
+    `- 问题条目数：${report.issues}`,
+    '',
+    '## 分类分布',
+    '',
+    '| 分类 | 文章数 |',
+    '| --- | ---: |',
+  ];
+  for (const [category, count] of Object.entries(report.categoryCounts).sort()) {
+    lines.push(`| ${category} | ${count} |`);
+  }
+  lines.push('', '## 缺失与冲突明细', '');
+  if (report.entries.length === 0) {
+    lines.push('无缺失字段或冲突记录。', '');
+  } else {
+    lines.push('| 文件 | 处理动作 | 问题代码 |', '| --- | --- | --- |');
+    for (const entry of report.entries) {
+      lines.push(`| ${entry.file} | ${entry.action} | ${entry.issues.join(', ')} |`);
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
