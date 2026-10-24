@@ -63,3 +63,63 @@ export function classifyCategory(titleOrFilename) {
  * Parse a Markdown document into optional frontmatter metadata and body text.
  * Preserves the original line endings of the body; supports both CRLF and LF.
  */
+export function parseFrontmatter(content) {
+  if (typeof content !== 'string') {
+    throw new MetadataError('CONTENT_INVALID', 'Document content must be a string');
+  }
+  const normalized = content.replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  if (lines[0].trim() !== FRONTMATTER_DELIMITER) {
+    return { metadata: null, body: content, violations: [] };
+  }
+
+  const closeIndex = lines.findIndex((line, index) => index > 0 && line.trim() === FRONTMATTER_DELIMITER);
+  if (closeIndex === -1) {
+    throw new MetadataError('FRONTMATTER_UNCLOSED', 'Frontmatter is missing its closing "---" delimiter');
+  }
+
+  const metadata = {};
+  const violations = [];
+  for (let i = 1; i < closeIndex; i += 1) {
+    const line = lines[i];
+    if (line.trim() === '') continue;
+    const match = FRONTMATTER_LINE.exec(line);
+    if (!match) {
+      violations.push(`malformed-line:${i + 1}`);
+      continue;
+    }
+    const [, key, rawValue] = match;
+    if (Object.prototype.hasOwnProperty.call(metadata, key)) {
+      violations.push(`duplicate:${key}`);
+      continue;
+    }
+    const trimmed = rawValue.trim();
+    if (trimmed !== '') {
+      metadata[key] = unquote(trimmed);
+    }
+  }
+
+  const bodyLineCount = lines.length - (closeIndex + 1);
+  let body = lines.slice(closeIndex + 1).join('\n');
+  if (content.includes('\r\n') && bodyLineCount > 0) {
+    body = body.replace(/\n/g, '\r\n');
+  }
+  return { metadata, body, violations };
+}
+
+function unquote(value) {
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    return value.slice(1, -1);
+  }
+  return value;
+}
+
+export function serializeFrontmatter(metadata, body) {
+  const lines = [FRONTMATTER_DELIMITER];
+  for (const [key, value] of Object.entries(metadata)) {
+    lines.push(`${key}: ${String(value)}`);
+  }
+  lines.push(FRONTMATTER_DELIMITER);
+  const header = `${lines.join('\n')}\n`;
+  return body.includes('\r\n') ? `${header.replace(/\n/g, '\r\n')}${body}` : `${header}${body}`;
+}
