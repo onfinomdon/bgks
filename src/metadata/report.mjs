@@ -15,3 +15,15 @@ export function createReport(generatedAt = new Date().toISOString()) {
     entries: [],
   };
 }
+
+export function recordIssue(report, entry) {
+  const normalized = {
+    file: entry.file,
+    issues: Array.isArray(entry.issues) ? entry.issues : [entry.issue],
+    action: entry.action ?? 'none',
+  };
+  report.entries.push(normalized);
+  report.issues += 1;
+  return normalized;
+}
+
