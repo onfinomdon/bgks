@@ -1,0 +1,42 @@
+import crypto from 'node:crypto';
+import { FRONTMATTER_DELIMITER, MetadataError } from './schema.mjs';
+
+export const CATEGORY_KEYWORDS = [
+  {
+    category: '财经观察',
+    keywords: ['财经', '金融', '证券', '汇市', '投资', '市场', '基金', '产业', '企业', '宏观', '经济', '消费', '版图', '信托', '保险', '地产'],
+  },
+  {
+    category: '技巧攻略',
+    keywords: ['技巧', '攻略', '玩法', '打法', '教程', '指南', '公式', '规律', '口诀', '计划', '推算', '计算', '杀号', '倍投', '走势', '预测', '秘籍', '方案', '方法', '分析', '复盘'],
+  },
+  {
+    category: '科普教程',
+    keywords: ['科普', '常识', '讲解', '知识', '入门', '合法', '靠谱', '是什么', '怎么填', '在哪里', '疑问'],
+  },
+  {
+    category: '评测推荐',
+    keywords: ['测评', '评测', '推荐', '精选', '严选', '榜单', '必读', '对比', '怎么选', '实测'],
+  },
+  {
+    category: '专栏访谈',
+    keywords: ['专栏', '访谈', '述评', '纪实', '周报', '日报', '手记', '智库'],
+  },
+  {
+    category: '热点快报',
+    keywords: ['快报', '焦点', '要闻', '热搜', '热点', '速递', '速闻', '速览', '首发', '上线', '直击', '风讯', '焦报', '观察', '洞察', '万象', '甄选'],
+  },
+];
+export const DEFAULT_CATEGORY = '综合资讯';
+
+const SLUG_PATTERN = /^y\d{4}-[a-f0-9]{12}$/;
+const CHECKSUM_PATTERN = /^[a-f0-9]{64}$/;
+const FRONTMATTER_LINE = /^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$/;
+
+export function sha256(text) {
+  return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+export function normalizeBody(body) {
+  return body.replace(/\r\n/g, '\n');
+}
