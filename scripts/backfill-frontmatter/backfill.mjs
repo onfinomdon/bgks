@@ -66,3 +66,44 @@ function parseArgs(argv) {
   }
   return options;
 }
+
+function main() {
+  let options;
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(`[backfill-frontmatter] ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+  if (options.help) {
+    process.stdout.write(HELP);
+    return;
+  }
+
+  try {
+    const report = backfillFrontmatter(options.root, options);
+    if (options.writeReport && !options.dryRun) {
+      writeReports(options.root, report, options);
+    }
+    console.log(
+      `[backfill-frontmatter] ${options.mode}${options.dryRun ? ' (dry-run)' : ''}: ` +
+        `total=${report.totalFiles}, backfilled=${report.backfilled}, ` +
+        `unchanged=${report.unchanged}, valid=${report.valid}, issues=${report.issues}`,
+    );
+    if (report.entries.length > 0 && options.mode === 'check') {
+      for (const entry of report.entries.slice(0, 20)) {
+        console.error(`  ${entry.file}: ${entry.issues.join(', ')}`);
+      }
+      if (report.entries.length > 20) {
+        console.error(`  ... and ${report.entries.length - 20} more (see report)`);
+      }
+    }
+    process.exitCode = report.issues > 0 && options.mode === 'check' ? 1 : 0;
+  } catch (error) {
+    console.error(`[backfill-frontmatter] ${error.name}: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+main();
