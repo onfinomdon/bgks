@@ -1,7 +1,5 @@
 /**
- * Validate metadata against the declarative JSON schema (draft 2020-12 subset)
- * and the project's slug/checksum formula extensions.
- * Returns a sorted list of violation codes such as "missing:title" or "invalid:slug".
+ * Backward-compatible façade over src/core/metadata.mjs and src/config/runtime.mjs.
  */
 export function validateMetadata(metadata, schema) {
   if (!isPlainObject(metadata)) {
