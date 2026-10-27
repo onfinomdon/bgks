@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "year": "2026",
+  "paths": {
+    "contentRoot": "content/articles",
+    "manifest": "metadata/file-manifest.json",
+    "schema": "config/metadata-schema.json",
+    "reportJson": "metadata/frontmatter-report.json",
+    "reportMarkdown": "metadata/frontmatter-report.md",
+    "index": "metadata/article-index.json"
+  },
+  "filename": {
+    "rootPrefix": "{",
+    "extension": ".md",
+    "minYear": 1900,
+    "maxYear": 2100
+  },
+  "logging": {
+    "level": "info",
+    "prefix": "bgks"
+  },
+  "commands": {
+    "migrate": { "writeManifest": true },
+    "verify": { "checkFrontmatter": true },
+    "index": { "includeInvalid": false }
+  }
+}
