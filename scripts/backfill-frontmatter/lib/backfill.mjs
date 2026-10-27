@@ -1,10 +1,5 @@
 /**
- * Inspect or backfill frontmatter for every Markdown article under a content root.
- *
- * modes:
- *  - 'check': read-only validation, records missing fields and conflicts
- *  - 'backfill': writes canonical frontmatter for documents missing it;
- *    reports but never overwrites existing frontmatter that conflicts
+ * Backward-compatible façade over src/core/metadata.mjs.
  */
 export function backfillFrontmatter(rootDir, options = {}) {
   const {
