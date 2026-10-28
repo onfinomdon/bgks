@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { backfillFrontmatter, writeReports } from './lib/backfill.mjs';
-import { BackfillError } from '../../src/metadata/schema.mjs';
+/**
+ * Legacy entry point: forwards to the unified CLI's `verify` command.
+ * Shared paths, schema and category rules are loaded from config/runtime.json.
+ */
+import { main } from '../../src/cli/index.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
