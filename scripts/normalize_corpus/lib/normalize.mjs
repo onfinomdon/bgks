@@ -1,6 +1,6 @@
 /**
- * Migrate all root-level "{2026...md" files into content/articles/2026/.
- * Idempotent: already-migrated targets with matching hashes are reconciled.
+ * Backward-compatible façade over src/core/filename.mjs and src/core/migrate.mjs.
+ * Keeps the existing export surface for normalize_corpus tests and callers.
  */
 export function migrateCorpus(rootDir, options = {}) {
   const {
