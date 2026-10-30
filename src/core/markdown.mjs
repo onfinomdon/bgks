@@ -110,3 +110,45 @@ export function serializeFrontmatter(metadata, body, options = {}) {
   return body.includes('\r\n') ? `${header.replace(/\n/g, '\r\n')}${body}` : `${header}${body}`;
 }
 
+export function extractFilenameFields(filename, options = {}) {
+  const extension = options.extension ?? DEFAULT_MARKDOWN_EXT;
+  const minYear = options.minYear ?? 1900;
+  const maxYear = options.maxYear ?? 2100;
+  if (typeof filename !== 'string' || !filename.endsWith(extension)) {
+    throw new MetadataError('INVALID_FILENAME', `Expected a ${extension} filename: ${filename}`);
+  }
+  const stem = filename.slice(0, -extension.length);
+  const yearMatch = /^(\d{4})/.exec(stem);
+  if (!yearMatch) {
+    throw new MetadataError('MISSING_YEAR', `Filename lacks a 4-digit year prefix: ${filename}`);
+  }
+  const year = Number(yearMatch[1]);
+  if (year < minYear || year > maxYear) {
+    throw new MetadataError('INVALID_YEAR', `Year out of supported range: ${yearMatch[1]}`);
+  }
+  const dashIndex = stem.lastIndexOf('-');
+  if (dashIndex < 0) {
+    throw new MetadataError('MISSING_SOURCE', `Filename lacks a "-<source>" suffix: ${filename}`);
+  }
+  const source = stem.slice(dashIndex + 1).trim();
+  if (!source) {
+    throw new MetadataError('MISSING_SOURCE', `Filename has an empty source suffix: ${filename}`);
+  }
+  return {
+    stem,
+    publishedYear: year,
+    source,
+    slug: computeSlug(stem, year),
+  };
+}
+
+export function extractTitle(body, options = {}) {
+  const separator = options.titleSeparator ?? DEFAULT_TITLE_SEPARATOR;
+  const firstLine = normalizeBody(body).split('\n')[0] ?? '';
+  const title = firstLine.split(separator)[0].trim();
+  if (!title) {
+    throw new MetadataError('MISSING_TITLE', `First body line has no title before the "${separator}" separator`);
+  }
+  return title;
+}
+
