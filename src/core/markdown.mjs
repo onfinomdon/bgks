@@ -152,3 +152,45 @@ export function extractTitle(body, options = {}) {
   return title;
 }
 
+export function classifyCategory(titleOrFilename, rules = [], defaultCategory = '综合资讯') {
+  const text = String(titleOrFilename ?? '');
+  for (const rule of rules) {
+    if (Array.isArray(rule.keywords) && rule.keywords.some((keyword) => text.includes(keyword))) {
+      return rule.category;
+    }
+  }
+  return defaultCategory;
+}
+
+export function deriveMetadata(filename, content, options = {}) {
+  const file = extractFilenameFields(filename, options);
+  const { body } = parseFrontmatter(content, options);
+  const title = extractTitle(body, options);
+  return {
+    title,
+    source: file.source,
+    category: classifyCategory(`${filename} ${title}`, options.categoryRules ?? [], options.defaultCategory ?? '综合资讯'),
+    published_year: file.publishedYear,
+    slug: file.slug,
+    checksum: computeChecksum(body),
+    status: options.status ?? 'published',
+  };
+}
+
+/**
+ * Compare declared metadata against derived values; return conflict entries.
+ */
+export function findConflicts(metadata, derived) {
+  const conflicts = [];
+  if (!metadata || typeof metadata !== 'object') {
+    return [{ field: '*', expected: null, actual: null, reason: 'MISSING_FRONTMATTER' }];
+  }
+  for (const [field, expected] of Object.entries(derived)) {
+    if (metadata[field] === undefined || metadata[field] === null || metadata[field] === '') {
+      conflicts.push({ field, expected, actual: metadata[field] ?? null, reason: 'MISSING_FIELD' });
+    } else if (metadata[field] !== expected) {
+      conflicts.push({ field, expected, actual: metadata[field], reason: 'VALUE_MISMATCH' });
+    }
+  }
+  return conflicts;
+}
