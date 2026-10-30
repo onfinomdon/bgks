@@ -89,3 +89,24 @@ export function parseFrontmatter(content, options = {}) {
   }
   return { metadata, body, violations };
 }
+
+export function serializeFrontmatter(metadata, body, options = {}) {
+  const delimiter = options.delimiter ?? DEFAULT_FRONTMATTER_DELIMITER;
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    throw new MetadataError('METADATA_INVALID', 'Frontmatter metadata must be an object');
+  }
+  if (typeof body !== 'string') {
+    throw new MetadataError('CONTENT_INVALID', 'Document body must be a string');
+  }
+  const lines = [delimiter];
+  for (const [key, value] of Object.entries(metadata)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+      throw new MetadataError('METADATA_INVALID', `Invalid frontmatter key: ${key}`);
+    }
+    lines.push(`${key}: ${String(value)}`);
+  }
+  lines.push(delimiter);
+  const header = `${lines.join('\n')}\n`;
+  return body.includes('\r\n') ? `${header.replace(/\n/g, '\r\n')}${body}` : `${header}${body}`;
+}
+
