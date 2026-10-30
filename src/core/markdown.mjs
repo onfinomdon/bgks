@@ -37,3 +37,55 @@ function unquote(value) {
   }
   return value;
 }
+
+/**
+ * Parse a Markdown document into optional frontmatter metadata and body text.
+ * Preserves the original line endings of the body; supports CRLF and LF.
+ */
+export function parseFrontmatter(content, options = {}) {
+  const delimiter = options.delimiter ?? DEFAULT_FRONTMATTER_DELIMITER;
+  if (typeof content !== 'string') {
+    throw new MetadataError('CONTENT_INVALID', 'Document content must be a string');
+  }
+  if (typeof delimiter !== 'string' || !delimiter) {
+    throw new MetadataError('INVALID_DELIMITER', 'Frontmatter delimiter must be a non-empty string');
+  }
+  const normalized = content.replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  if (lines[0].trim() !== delimiter) {
+    return { metadata: null, body: content, violations: [] };
+  }
+
+  const closeIndex = lines.findIndex((line, index) => index > 0 && line.trim() === delimiter);
+  if (closeIndex === -1) {
+    throw new MetadataError('FRONTMATTER_UNCLOSED', `Frontmatter is missing its closing "${delimiter}" delimiter`);
+  }
+
+  const metadata = {};
+  const violations = [];
+  for (let i = 1; i < closeIndex; i += 1) {
+    const line = lines[i];
+    if (line.trim() === '') continue;
+    const match = FRONTMATTER_LINE.exec(line);
+    if (!match) {
+      violations.push(`malformed-line:${i + 1}`);
+      continue;
+    }
+    const [, key, rawValue] = match;
+    if (Object.prototype.hasOwnProperty.call(metadata, key)) {
+      violations.push(`duplicate:${key}`);
+      continue;
+    }
+    const trimmed = rawValue.trim();
+    if (trimmed !== '') {
+      metadata[key] = unquote(trimmed);
+    }
+  }
+
+  const bodyLineCount = lines.length - (closeIndex + 1);
+  let body = lines.slice(closeIndex + 1).join('\n');
+  if (content.includes('\r\n') && bodyLineCount > 0) {
+    body = body.replace(/\n/g, '\r\n');
+  }
+  return { metadata, body, violations };
+}
