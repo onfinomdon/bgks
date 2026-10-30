@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { migrateCorpus, verifyMigration, NormalizationError } from './lib/normalize.mjs';
+/**
+ * Legacy entry point: forwards to the unified CLI's `migrate` / `verify` commands.
+ * All default paths, year and filename rules now come from config/runtime.json.
+ */
+import { main } from '../../src/cli/index.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(SCRIPT_DIR, '..', '..');
