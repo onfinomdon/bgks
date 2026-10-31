@@ -89,3 +89,17 @@ export function validateMetadata(metadata, schema) {
 
   return [...new Set(violations)].sort();
 }
+
+function collectMarkdownFiles(directory) {
+  let dirents;
+  try {
+    dirents = fs.readdirSync(directory, { withFileTypes: true });
+  } catch (error) {
+    throw new MetadataError('CONTENT_UNREADABLE', `Cannot read article directory: ${directory}`, error);
+  }
+  return dirents
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name)
+    .sort();
+}
+
