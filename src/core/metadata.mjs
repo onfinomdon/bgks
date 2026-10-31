@@ -196,3 +196,15 @@ export function backfillFrontmatter(rootDir, options = {}) {
 
   return report;
 }
+
+export function writeReports(rootDir, report, options = {}) {
+  const jsonPath = path.resolve(rootDir, options.reportJson ?? DEFAULT_REPORT_JSON);
+  const mdPath = path.resolve(rootDir, options.reportMarkdown ?? DEFAULT_REPORT_MD);
+  fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
+  fs.mkdirSync(path.dirname(mdPath), { recursive: true });
+  fs.writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  fs.writeFileSync(mdPath, renderReportMarkdown(report), 'utf8');
+  return { jsonPath, mdPath };
+}
+
+export { createReport, recordIssue, renderReportMarkdown, summarizeFields };
