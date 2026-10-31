@@ -53,3 +53,37 @@ export function discoverCandidates(rootDir, options = {}) {
   candidates.sort((a, b) => (a.source < b.source ? -1 : a.source > b.source ? 1 : 0));
   return candidates;
 }
+
+export function buildManifest(candidates, rootDir, options = {}) {
+  const generatedAt = options.generatedAt ?? new Date().toISOString();
+  const year = options.year ?? '2026';
+  const contentRoot = options.contentRoot ?? DEFAULT_CONTENT_ROOT;
+  const entries = candidates.map((candidate) => ({
+    source: candidate.source,
+    target: candidate.target,
+    sha256: hashFile(path.join(rootDir, candidate.source)),
+  }));
+
+  return {
+    version: 1,
+    generatedAt,
+    year,
+    sourceRoot: '.',
+    targetRoot: `${contentRoot.replace(/\\/g, '/').replace(/\/+$/, '')}/${year}/`,
+    count: entries.length,
+    entries,
+  };
+}
+
+function assertNoTargetCollisions(candidates) {
+  const seen = new Map();
+  for (const candidate of candidates) {
+    if (seen.has(candidate.target)) {
+      throw new NormalizationError(
+        'TARGET_COLLISION',
+        `Multiple sources map to the same target ${candidate.target}: ${seen.get(candidate.target)}, ${candidate.source}`,
+      );
+    }
+    seen.set(candidate.target, candidate.source);
+  }
+}
