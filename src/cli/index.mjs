@@ -86,3 +86,23 @@ function buildContext(cliOptions, logger) {
     manifestPath: cliOptions.manifest ?? config.paths.manifest,
   };
 }
+
+export function runMigrate(cliOptions, context) {
+  const { log, config, year, manifestPath, fileOptions } = context;
+  const dryRun = Boolean(cliOptions.dryRun);
+  log.info(`migrate: year=${year} dry-run=${dryRun}`);
+  const result = migrateCorpus(config.rootDir, {
+    ...fileOptions,
+    year,
+    dryRun,
+    writeManifest: !cliOptions.noManifest && !dryRun,
+    manifestPath,
+  });
+  if (result.status === 'dry-run') {
+    log.info(`dry-run: ${result.planned} file(s) would be migrated`);
+  } else {
+    log.info(`migrated=${result.migrated}, skipped=${result.skipped}, manifest=${manifestPath} (${result.manifest.count} entries)`);
+  }
+  return result;
+}
+
