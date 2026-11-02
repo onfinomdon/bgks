@@ -175,3 +175,48 @@ export function migrateCorpus(rootDir, options = {}) {
   return { status: 'completed', migrated, skipped, planned: candidates.length, manifest, targets };
 }
 
+export function verifyMigration(rootDir, options = {}) {
+  const {
+    year = '2026',
+    manifestPath = DEFAULT_MANIFEST_PATH,
+    ...coreOptions
+  } = options;
+  const absoluteManifest = path.resolve(rootDir, manifestPath);
+  let manifest;
+  try {
+    manifest = JSON.parse(fs.readFileSync(absoluteManifest, 'utf8'));
+  } catch (error) {
+    throw new NormalizationError('MANIFEST_UNREADABLE', `Cannot read manifest: ${absoluteManifest}`, error);
+  }
+  if (!manifest || !Array.isArray(manifest.entries)) {
+    throw new NormalizationError('MANIFEST_INVALID', `Manifest is missing an entries array: ${absoluteManifest}`);
+  }
+
+  const missing = [];
+  const mismatched = [];
+  for (const entry of manifest.entries) {
+    if (!entry || typeof entry.target !== 'string' || entry.target.includes('..')) {
+      throw new NormalizationError('MANIFEST_INVALID', `Manifest contains an invalid entry: ${absoluteManifest}`);
+    }
+    const targetPath = path.join(rootDir, entry.target);
+    if (!fs.existsSync(targetPath)) {
+      missing.push(entry.target);
+      continue;
+    }
+    if (entry.sha256 && hashFile(targetPath) !== entry.sha256) {
+      mismatched.push(toPosixPath(entry.target));
+    }
+  }
+
+  const leftovers = discoverCandidates(rootDir, { ...coreOptions, year }).map((candidate) => candidate.source);
+  const duplicates = manifest.entries.length !== new Set(manifest.entries.map((entry) => entry.target)).size;
+
+  return {
+    ok: missing.length === 0 && mismatched.length === 0 && leftovers.length === 0 && !duplicates,
+    checked: manifest.entries.length,
+    missing,
+    mismatched,
+    leftovers,
+    duplicates,
+  };
+}
