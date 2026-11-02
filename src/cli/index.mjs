@@ -106,3 +106,53 @@ export function runMigrate(cliOptions, context) {
   return result;
 }
 
+export function runVerify(cliOptions, context) {
+  const { log, config, year, manifestPath, fileOptions, schemaPath, yearContentRoot, markdownOptions } = context;
+  const migration = verifyMigration(config.rootDir, { ...fileOptions, year, manifestPath });
+  log.info(`verify migration: ${migration.ok ? 'OK' : 'FAILED'} (checked=${migration.checked}, missing=${migration.missing.length}, mismatched=${migration.mismatched.length}, leftovers=${migration.leftovers.length}, duplicates=${migration.duplicates})`);
+
+  const checkFrontmatter = cliOptions.checkFrontmatter || (!cliOptions.noFrontmatter && config.commands.verify?.checkFrontmatter !== false);
+  let frontmatter = null;
+  if (checkFrontmatter) {
+    frontmatter = backfillFrontmatter(config.rootDir, {
+      ...markdownOptions,
+      contentRoot: cliOptions.contentRoot ?? yearContentRoot,
+      schemaPath,
+      mode: 'check',
+    });
+    log.info(`verify frontmatter: total=${frontmatter.totalFiles}, valid=${frontmatter.valid}, issues=${frontmatter.issues}`);
+    for (const entry of frontmatter.entries.slice(0, 20)) {
+      log.warn(`  ${entry.file}: ${entry.issues.join(', ')}`);
+    }
+    if (frontmatter.entries.length > 20) {
+      log.warn(`  ... and ${frontmatter.entries.length - 20} more`);
+    }
+    if (cliOptions.writeReport) {
+      writeReports(config.rootDir, frontmatter, {
+        reportJson: cliOptions.reportJson ?? config.paths.reportJson,
+        reportMarkdown: cliOptions.reportMarkdown ?? config.paths.reportMarkdown,
+      });
+    }
+  }
+
+  const ok = migration.ok && (frontmatter === null || frontmatter.issues === 0);
+  return { ok, migration, frontmatter };
+}
+
+export function runIndex(cliOptions, context) {
+  const { log, config, schemaPath, yearContentRoot, markdownOptions } = context;
+  const contentRoot = cliOptions.contentRoot ?? yearContentRoot;
+  const indexPath = cliOptions.output ?? config.paths.index;
+  const includeInvalid = Boolean(cliOptions.includeInvalid ?? config.commands.index?.includeInvalid);
+  const index = buildArticleIndex(config.rootDir, {
+    ...markdownOptions,
+    contentRoot,
+    schemaPath,
+    includeInvalid,
+  });
+  if (!cliOptions.dryRun) {
+    writeIndex(config.rootDir, index, indexPath);
+  }
+  log.info(`index: ${cliOptions.dryRun ? 'dry-run ' : ''}indexed=${index.indexed}/${index.totalFiles}, issues=${index.issues.length}, output=${indexPath}`);
+  return index;
+}
