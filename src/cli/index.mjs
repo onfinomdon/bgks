@@ -156,3 +156,43 @@ export function runIndex(cliOptions, context) {
   log.info(`index: ${cliOptions.dryRun ? 'dry-run ' : ''}indexed=${index.indexed}/${index.totalFiles}, issues=${index.issues.length}, output=${indexPath}`);
   return index;
 }
+
+export function main(argv = process.argv.slice(2), io = {}) {
+  const stdout = io.stdout ?? process.stdout;
+  const stderr = io.stderr ?? process.stderr;
+  const baseLogger = createLogger({ level: 'info', prefix: 'bgks', stdout, stderr });
+  let cliOptions;
+  try {
+    cliOptions = parseArguments(argv, COMMANDS);
+    if (cliOptions.help) {
+      stdout.write(renderHelp(COMMANDS));
+      return { exitCode: 0 };
+    }
+  } catch (error) {
+    stderr.write(`[bgks] ${error.message}\n`);
+    return { exitCode: 1, error };
+  }
+
+  try {
+    const context = buildContext(cliOptions, baseLogger);
+    if (cliOptions.help) {
+      stdout.write(renderHelp(COMMANDS, context.config));
+      return { exitCode: 0 };
+    }
+    if (cliOptions.command === 'migrate') runMigrate(cliOptions, context);
+    else if (cliOptions.command === 'verify') {
+      const result = runVerify(cliOptions, context);
+      return { exitCode: result.ok ? 0 : 1, result };
+    } else if (cliOptions.command === 'index') runIndex(cliOptions, context);
+    return { exitCode: 0 };
+  } catch (error) {
+    stderr.write(`[bgks] ${error.name}: ${error.message}\n`);
+    return { exitCode: 1, error };
+  }
+}
+
+const scriptPath = path.resolve(fileURLToPath(import.meta.url));
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  const result = main();
+  process.exitCode = result.exitCode;
+}
