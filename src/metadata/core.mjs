@@ -1,6 +1,5 @@
 /**
- * Parse a Markdown document into optional frontmatter metadata and body text.
- * Preserves the original line endings of the body; supports both CRLF and LF.
+ * Backward-compatible façade over src/core/markdown.mjs.
  */
 export function parseFrontmatter(content) {
   if (typeof content !== 'string') {
