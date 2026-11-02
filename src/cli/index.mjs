@@ -42,3 +42,47 @@ export const COMMANDS = {
     ],
   },
 };
+
+function relativeToRoot(rootDir, absolutePath) {
+  return path.relative(rootDir, absolutePath).replace(/\\/g, '/');
+}
+
+function buildContext(cliOptions, logger) {
+  const config = loadRuntimeConfig({
+    rootDir: cliOptions.root,
+    configPath: cliOptions.configPath,
+    overrides: {
+      year: cliOptions.year,
+      logging: cliOptions.logLevel ? { level: cliOptions.logLevel } : undefined,
+    },
+  });
+  const log = createLogger({ ...config.logging, stdout: logger.stdout, stderr: logger.stderr, timestamp: logger.timestamp });
+  const schemaPath = cliOptions.schema
+    ? path.resolve(config.rootDir, cliOptions.schema)
+    : resolveRuntimePath(config, 'schema');
+  const categoryConfig = loadCategoryRules(schemaPath);
+  const year = config.year;
+  return {
+    config,
+    log,
+    year,
+    schemaPath,
+    markdownOptions: {
+      delimiter: categoryConfig.delimiter,
+      categoryRules: categoryConfig.rules,
+      defaultCategory: categoryConfig.defaultCategory,
+      minYear: config.filename.minYear,
+      maxYear: config.filename.maxYear,
+      extension: config.filename.extension,
+    },
+    fileOptions: {
+      rootPrefix: config.filename.rootPrefix,
+      extension: config.filename.extension,
+      contentRoot: cliOptions.contentRoot ?? config.paths.contentRoot,
+      minYear: config.filename.minYear,
+      maxYear: config.filename.maxYear,
+    },
+    yearContentRoot: relativeToRoot(config.rootDir, articleDirectory(config, year)),
+    manifestPath: cliOptions.manifest ?? config.paths.manifest,
+  };
+}
