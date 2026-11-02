@@ -87,3 +87,27 @@ function assertNoTargetCollisions(candidates) {
     seen.set(candidate.target, candidate.source);
   }
 }
+
+function moveFile(sourcePath, targetPath, expectedHash) {
+  const sourceHash = hashFile(sourcePath);
+  try {
+    fs.renameSync(sourcePath, targetPath);
+  } catch (error) {
+    if (error.code !== 'EXDEV') {
+      throw new NormalizationError('MOVE_FAILED', `Cannot move ${sourcePath} to ${targetPath}`, error);
+    }
+    try {
+      fs.copyFileSync(sourcePath, targetPath);
+      fs.unlinkSync(sourcePath);
+    } catch (fallbackError) {
+      throw new NormalizationError('MOVE_FAILED', `Cannot copy ${sourcePath} to ${targetPath}`, fallbackError);
+    }
+  }
+
+  const targetHash = hashFile(targetPath);
+  if (targetHash !== expectedHash || targetHash !== sourceHash) {
+    throw new NormalizationError('INTEGRITY_MISMATCH', `Content hash changed while moving ${sourcePath} -> ${targetPath}`);
+  }
+  return targetHash;
+}
+
