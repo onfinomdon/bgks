@@ -7,7 +7,9 @@
     "schema": "config/metadata-schema.json",
     "reportJson": "metadata/frontmatter-report.json",
     "reportMarkdown": "metadata/frontmatter-report.md",
-    "index": "metadata/article-index.json"
+    "index": "metadata/article-index.json",
+    "indexMarkdown": "metadata/article-index.md",
+    "indexState": "metadata/index-state.json"
   },
   "filename": {
     "rootPrefix": "{",
