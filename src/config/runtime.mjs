@@ -13,6 +13,8 @@ export const REQUIRED_PATH_KEYS = [
   'reportJson',
   'reportMarkdown',
   'index',
+  'indexMarkdown',
+  'indexState',
 ];
 export const LOG_LEVELS = ['silent', 'error', 'warn', 'info', 'debug'];
 export const LOG_LEVEL_ORDER = { silent: 0, error: 1, warn: 2, info: 3, debug: 4 };
