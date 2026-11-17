@@ -24,6 +24,11 @@
   "commands": {
     "migrate": { "writeManifest": true },
     "verify": { "checkFrontmatter": true },
-    "index": { "includeInvalid": false }
+    "index": {
+      "includeInvalid": false,
+      "rebuildPolicy": "auto",
+      "statePath": "metadata/index-state.json",
+      "writeMarkdown": true
+    }
   }
 }
