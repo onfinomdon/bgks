@@ -16,6 +16,7 @@ export const REQUIRED_PATH_KEYS = [
   'indexMarkdown',
   'indexState',
 ];
+export const INDEX_REBUILD_POLICIES = ['auto', 'full', 'incremental'];
 export const LOG_LEVELS = ['silent', 'error', 'warn', 'info', 'debug'];
 export const LOG_LEVEL_ORDER = { silent: 0, error: 1, warn: 2, info: 3, debug: 4 };
 export const MANIFEST_VERSION = 1;
