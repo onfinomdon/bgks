@@ -165,6 +165,12 @@ export function runIndex(cliOptions, context) {
   const outputs = { index: indexPath, markdown: writeMarkdown ? mdPath : null, state: statePath };
   if (!cliOptions.dryRun) {
     writeIndex(config.rootDir, index, indexPath);
+    writeIndexState(path.resolve(config.rootDir, statePath), state);
+    if (writeMarkdown) {
+      const absoluteMd = path.resolve(config.rootDir, mdPath);
+      fs.mkdirSync(path.dirname(absoluteMd), { recursive: true });
+      fs.writeFileSync(absoluteMd, renderIndexMarkdown(index), 'utf8');
+    }
   }
   log.info(`index: ${cliOptions.dryRun ? 'dry-run ' : ''}indexed=${index.indexed}/${index.totalFiles}, issues=${index.issues.length}, output=${indexPath}`);
   return index;
