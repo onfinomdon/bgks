@@ -149,8 +149,12 @@ export function runIndex(cliOptions, context) {
   const indexConfig = config.commands.index ?? {};
   const contentRoot = cliOptions.contentRoot ?? yearContentRoot;
   const indexPath = cliOptions.output ?? config.paths.index;
-  const includeInvalid = Boolean(cliOptions.includeInvalid ?? config.commands.index?.includeInvalid);
-  const index = buildArticleIndex(config.rootDir, {
+  const mdPath = cliOptions.outputMarkdown ?? config.paths.indexMarkdown;
+  const statePath = cliOptions.statePath ?? indexConfig.statePath ?? config.paths.indexState;
+  const policy = cliOptions.rebuildPolicy ?? indexConfig.rebuildPolicy ?? 'auto';
+  const includeInvalid = Boolean(cliOptions.includeInvalid ?? indexConfig.includeInvalid);
+  const writeMarkdown = !cliOptions.noMarkdown && indexConfig.writeMarkdown !== false;
+  const { index, state } = buildIncrementalIndex(config.rootDir, {
     ...markdownOptions,
     contentRoot,
     schemaPath,
