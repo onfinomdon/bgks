@@ -42,7 +42,8 @@ export const COMMANDS = {
       { flag: '--state', key: 'statePath', value: true, description: 'Checksum state path relative to root' },
       { flag: '--policy', key: 'rebuildPolicy', value: true, description: 'Rebuild policy: auto|full|incremental' },
       { flag: '--include-invalid', key: 'includeInvalid', value: false, description: 'Include documents with metadata issues' },
-      { flag: '--dry-run', key: 'dryRun', value: false, description: 'Preview index counts without writing the file' },
+      { flag: '--no-markdown', key: 'noMarkdown', value: false, description: 'Skip writing the Markdown index report' },
+      { flag: '--dry-run', key: 'dryRun', value: false, description: 'Preview index counts without writing any files' },
     ],
   },
 };
