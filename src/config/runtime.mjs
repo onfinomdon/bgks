@@ -96,6 +96,20 @@ function normalizeRuntimeConfig(raw, rootDir, configPath) {
     throw new ConfigError('CONFIG_INVALID', 'logging.prefix must be a string');
   }
 
+  const commands = isPlainObject(raw.commands) ? raw.commands : {};
+  const indexConfig = isPlainObject(commands.index) ? commands.index : {};
+  const rebuildPolicy = indexConfig.rebuildPolicy ?? 'auto';
+  if (!INDEX_REBUILD_POLICIES.includes(rebuildPolicy)) {
+    throw new ConfigError('CONFIG_INVALID', `Unsupported commands.index.rebuildPolicy: ${rebuildPolicy}`);
+  }
+  const statePath = assertSafeRelativePath(indexConfig.statePath ?? paths.indexState, 'commands.index.statePath');
+  if (indexConfig.includeInvalid !== undefined && typeof indexConfig.includeInvalid !== 'boolean') {
+    throw new ConfigError('CONFIG_INVALID', 'commands.index.includeInvalid must be a boolean');
+  }
+  if (indexConfig.writeMarkdown !== undefined && typeof indexConfig.writeMarkdown !== 'boolean') {
+    throw new ConfigError('CONFIG_INVALID', 'commands.index.writeMarkdown must be a boolean');
+  }
+
   return {
     rootDir,
     configPath,
