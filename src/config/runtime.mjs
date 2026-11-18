@@ -118,7 +118,16 @@ function normalizeRuntimeConfig(raw, rootDir, configPath) {
     paths,
     filename: { rootPrefix, extension, minYear, maxYear },
     logging: { level, prefix },
-    commands: isPlainObject(raw.commands) ? raw.commands : {},
+    commands: {
+      ...commands,
+      index: {
+        ...indexConfig,
+        includeInvalid: Boolean(indexConfig.includeInvalid),
+        rebuildPolicy,
+        statePath,
+        writeMarkdown: indexConfig.writeMarkdown !== false,
+      },
+    },
   };
 }
 
