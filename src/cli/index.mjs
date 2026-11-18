@@ -146,6 +146,7 @@ export function runVerify(cliOptions, context) {
 
 export function runIndex(cliOptions, context) {
   const { log, config, schemaPath, yearContentRoot, markdownOptions } = context;
+  const indexConfig = config.commands.index ?? {};
   const contentRoot = cliOptions.contentRoot ?? yearContentRoot;
   const indexPath = cliOptions.output ?? config.paths.index;
   const includeInvalid = Boolean(cliOptions.includeInvalid ?? config.commands.index?.includeInvalid);
