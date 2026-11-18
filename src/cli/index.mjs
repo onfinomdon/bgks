@@ -159,6 +159,8 @@ export function runIndex(cliOptions, context) {
     contentRoot,
     schemaPath,
     includeInvalid,
+    policy,
+    statePath,
   });
   if (!cliOptions.dryRun) {
     writeIndex(config.rootDir, index, indexPath);
