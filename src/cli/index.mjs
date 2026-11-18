@@ -37,7 +37,10 @@ export const COMMANDS = {
     options: [
       { flag: '--content', key: 'contentRoot', value: true, description: 'Article directory relative to root' },
       { flag: '--schema', key: 'schema', value: true, description: 'Metadata schema path relative to root' },
-      { flag: '--output', key: 'output', value: true, description: 'Index output path relative to root' },
+      { flag: '--output', key: 'output', value: true, description: 'Index JSON output path relative to root' },
+      { flag: '--output-md', key: 'outputMarkdown', value: true, description: 'Index Markdown report path relative to root' },
+      { flag: '--state', key: 'statePath', value: true, description: 'Checksum state path relative to root' },
+      { flag: '--policy', key: 'rebuildPolicy', value: true, description: 'Rebuild policy: auto|full|incremental' },
       { flag: '--include-invalid', key: 'includeInvalid', value: false, description: 'Include documents with metadata issues' },
       { flag: '--dry-run', key: 'dryRun', value: false, description: 'Preview index counts without writing the file' },
     ],
