@@ -162,6 +162,7 @@ export function runIndex(cliOptions, context) {
     policy,
     statePath,
   });
+  const outputs = { index: indexPath, markdown: writeMarkdown ? mdPath : null, state: statePath };
   if (!cliOptions.dryRun) {
     writeIndex(config.rootDir, index, indexPath);
   }
