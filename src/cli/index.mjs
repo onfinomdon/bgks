@@ -7,7 +7,7 @@ import { createLogger } from '../core/logger.mjs';
 import { parseArguments, renderHelp } from '../core/args.mjs';
 import { migrateCorpus, verifyMigration } from '../core/migrate.mjs';
 import { backfillFrontmatter, writeReports } from '../core/metadata.mjs';
-import { buildArticleIndex, writeIndex } from '../core/index.mjs';
+import { buildIncrementalIndex, writeIndex, writeIndexState, renderIndexMarkdown } from '../core/index.mjs';
 
 export const COMMANDS = {
   migrate: {
