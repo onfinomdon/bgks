@@ -172,8 +172,8 @@ export function runIndex(cliOptions, context) {
       fs.writeFileSync(absoluteMd, renderIndexMarkdown(index), 'utf8');
     }
   }
-  log.info(`index: ${cliOptions.dryRun ? 'dry-run ' : ''}indexed=${index.indexed}/${index.totalFiles}, issues=${index.issues.length}, output=${indexPath}`);
-  return index;
+  log.info(`index: ${cliOptions.dryRun ? 'dry-run ' : ''}mode=${index.rebuild.mode} (reused=${index.rebuild.reused}, rebuilt=${index.rebuild.rebuilt}), indexed=${index.indexed}/${index.totalFiles}, categories=${Object.keys(index.byCategory).length}, duplicateTitles=${index.duplicateTitles.length}, brokenReferences=${index.brokenReferences.length}, issues=${index.issues.length}, output=${indexPath}`);
+  return { index, state, outputs };
 }
 
 export function main(argv = process.argv.slice(2), io = {}) {
