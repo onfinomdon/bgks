@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CoreError } from './errors.mjs';
-import { parseFrontmatter, deriveMetadata, findConflicts } from './markdown.mjs';
+import { sha256, computeChecksum, parseFrontmatter, deriveMetadata, findConflicts, isCanonicalSlug, isCanonicalChecksum } from './markdown.mjs';
 import { loadSchema, validateMetadata } from './metadata.mjs';
 
 export const INDEX_VERSION = 1;
