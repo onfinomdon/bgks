@@ -298,13 +298,7 @@ export function buildArticleIndex(rootDir, options = {}) {
   const parseOptions = { delimiter, titleSeparator, extension, minYear, maxYear, categoryRules, defaultCategory };
   const filenames = collectArticles(path.resolve(rootDir, relativeRoot), extension);
 
-  const entries = [];
-  const bySlug = new Map();
-  const byCategory = {};
-  const issues = [];
-  const seenSlugs = new Set();
-
-  for (const filename of filenames) {
+  const records = filenames.map((filename) => {
     const file = `${relativeRoot}/${filename}`;
     let content;
     try {
