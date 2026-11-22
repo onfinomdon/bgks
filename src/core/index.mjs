@@ -351,12 +351,9 @@ export function buildIncrementalIndex(rootDir, options = {}) {
   const state = readJsonFile(absoluteState);
   const validState = policy === 'full' ? null : loadValidState(rootDir, state, relativeRoot, { includeInvalid, extension });
 
-    const slug = parsed.metadata?.slug ?? derived.slug;
-    if (seenSlugs.has(slug)) {
-      issues.push({ file, issues: ['DUPLICATE_SLUG'] });
-      if (!includeInvalid) continue;
-    }
-    seenSlugs.add(slug);
+  if (policy === 'incremental' && !validState) {
+    throw new CoreError('INDEX_STATE_STALE', `Incremental rebuild requires a valid state file: ${statePath}`);
+  }
 
     const category = parsed.metadata?.category ?? derived.category;
     const entry = {
