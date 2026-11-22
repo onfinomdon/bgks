@@ -387,6 +387,46 @@ export function buildIncrementalIndex(rootDir, options = {}) {
     categoryRules: rest.categoryRules ?? [],
     defaultCategory: rest.defaultCategory ?? '综合资讯',
   };
+  const previous = state?.version === INDEX_STATE_VERSION && state.contentRoot === relativeRoot
+    ? new Map((state.documents ?? []).map((doc) => [doc.file, doc]))
+    : new Map();
+  const filenames = collectArticles(path.resolve(rootDir, relativeRoot), extension);
+  const records = [];
+  let reused = 0;
+  let rebuilt = 0;
+
+  for (const filename of filenames) {
+    const file = `${relativeRoot}/${filename}`;
+    const content = readContent(rootDir, file);
+    const checksum = sha256(content);
+    const cached = previous.get(file);
+    if (cached && cached.checksum === checksum && (cached.entry || cached.issues)) {
+      records.push({ file, checksum, entry: cached.entry ? { ...cached.entry } : null, issues: cached.issues ?? [] });
+      reused += 1;
+      continue;
+    }
+    const result = analyzeDocument({
+      filename,
+      relativeFile: file,
+      content,
+      schema,
+      parseOptions,
+      includeInvalid,
+    });
+    records.push({ file, checksum, ...result });
+    rebuilt += 1;
+  }
+
+  const index = assembleIndex({
+    rootDir,
+    relativeRoot,
+    generatedAt,
+    records,
+    rebuildMode: policy === 'full' ? 'full' : 'incremental',
+    reused,
+    rebuilt,
+  });
+  return { index, state: makeState({ statePath, relativeRoot, policy, generatedAt, records, index }), statePath: absoluteState };
 }
 
 export function writeIndex(rootDir, index, indexPath) {
