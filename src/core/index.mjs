@@ -355,20 +355,26 @@ export function buildIncrementalIndex(rootDir, options = {}) {
     throw new CoreError('INDEX_STATE_STALE', `Incremental rebuild requires a valid state file: ${statePath}`);
   }
 
-    const category = parsed.metadata?.category ?? derived.category;
-    const entry = {
-      slug,
-      file,
-      title: parsed.metadata?.title ?? derived.title,
-      source: parsed.metadata?.source ?? derived.source,
-      category,
-      published_year: parsed.metadata?.published_year ?? derived.published_year,
-      checksum: parsed.metadata?.checksum ?? derived.checksum,
-      status: parsed.metadata?.status ?? derived.status,
-    };
-    bySlug.set(slug, entry);
-    byCategory[category] = (byCategory[category] ?? 0) + 1;
-    entries.push(entry);
+  if (validState) {
+    const records = validState.order.map((file) => {
+      const cached = validState.byFile.get(file);
+      return {
+        file,
+        checksum: cached.checksum,
+        entry: cached.entry ? { ...cached.entry } : null,
+        issues: cached.issues ?? [],
+      };
+    });
+    const index = assembleIndex({
+      rootDir,
+      relativeRoot,
+      generatedAt,
+      records,
+      rebuildMode: 'incremental',
+      reused: records.length,
+      rebuilt: 0,
+    });
+    return { index, state: makeState({ statePath, relativeRoot, policy, generatedAt, records, index }), statePath: absoluteState };
   }
 
   entries.sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
