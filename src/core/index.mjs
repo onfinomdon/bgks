@@ -294,8 +294,6 @@ export function buildArticleIndex(rootDir, options = {}) {
     throw new CoreError('INDEX_CONFIG_MISSING', 'contentRoot and schemaPath are required to build the index');
   }
   const schema = loadSchema(schemaPath);
-  const absoluteContent = path.resolve(rootDir, contentRoot);
-  const filenames = collectArticles(absoluteContent, extension);
   const relativeRoot = contentRoot.replace(/\\/g, '/').replace(/\/+$/, '');
   const parseOptions = { delimiter, titleSeparator, extension, minYear, maxYear, categoryRules, defaultCategory };
 
