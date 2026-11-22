@@ -323,17 +323,33 @@ export function buildArticleIndex(rootDir, options = {}) {
   });
 }
 
-    const violations = parsed.metadata
-      ? [...parsed.violations, ...validateMetadata(parsed.metadata, schema)]
-      : ['MISSING_FRONTMATTER'];
-    const conflicts = parsed.metadata
-      ? findConflicts(parsed.metadata, derived).map((conflict) => `${conflict.reason}:${conflict.field}`)
-      : [];
-    const fileIssues = [...new Set([...violations, ...conflicts])];
-    if (fileIssues.length > 0) {
-      issues.push({ file, issues: fileIssues });
-      if (!includeInvalid) continue;
-    }
+/**
+ * Checksum-based incremental index builder.
+ * - `auto`: reuse cached results when all file checksums match, otherwise rebuild only changed files.
+ * - `incremental`: same, but fail with INDEX_STATE_STALE when no valid state exists.
+ * - `full`: ignore state and parse every document.
+ */
+export function buildIncrementalIndex(rootDir, options = {}) {
+  const {
+    policy = DEFAULT_REBUILD_POLICY,
+    statePath = DEFAULT_STATE_PATH,
+    generatedAt = new Date().toISOString(),
+    contentRoot,
+    schemaPath,
+    includeInvalid = false,
+    extension = '.md',
+    ...rest
+  } = options;
+  if (!REBUILD_POLICIES.includes(policy)) {
+    throw new CoreError('INDEX_INVALID_POLICY', `Unsupported index rebuild policy: ${policy}`);
+  }
+  if (!contentRoot || !schemaPath) {
+    throw new CoreError('INDEX_CONFIG_MISSING', 'contentRoot and schemaPath are required to build the index');
+  }
+  const relativeRoot = contentRoot.replace(/\\/g, '/').replace(/\/+$/, '');
+  const absoluteState = path.resolve(rootDir, statePath);
+  const state = readJsonFile(absoluteState);
+  const validState = policy === 'full' ? null : loadValidState(rootDir, state, relativeRoot, { includeInvalid, extension });
 
     const slug = parsed.metadata?.slug ?? derived.slug;
     if (seenSlugs.has(slug)) {
