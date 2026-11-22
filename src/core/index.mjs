@@ -4,7 +4,11 @@ import { CoreError } from './errors.mjs';
 import { sha256, computeChecksum, parseFrontmatter, deriveMetadata, findConflicts, isCanonicalSlug, isCanonicalChecksum } from './markdown.mjs';
 import { loadSchema, validateMetadata } from './metadata.mjs';
 
-export const INDEX_VERSION = 1;
+export const INDEX_VERSION = 2;
+export const INDEX_STATE_VERSION = 1;
+export const DEFAULT_REBUILD_POLICY = 'auto';
+export const REBUILD_POLICIES = ['auto', 'full', 'incremental'];
+export const DEFAULT_STATE_PATH = 'metadata/index-state.json';
 
 export function collectArticles(contentRoot, extension = '.md') {
   let dirents;
