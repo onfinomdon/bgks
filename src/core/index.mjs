@@ -312,15 +312,16 @@ export function buildArticleIndex(rootDir, options = {}) {
     return { file, checksum: sha256(content), ...result };
   });
 
-    let parsed;
-    let derived;
-    try {
-      parsed = parseFrontmatter(content, parseOptions);
-      derived = deriveMetadata(filename, content, parseOptions);
-    } catch (error) {
-      issues.push({ file, issues: [error.code ?? 'DERIVE_FAILED'] });
-      continue;
-    }
+  return assembleIndex({
+    rootDir,
+    relativeRoot,
+    generatedAt,
+    records,
+    rebuildMode: 'full',
+    reused: 0,
+    rebuilt: records.length,
+  });
+}
 
     const violations = parsed.metadata
       ? [...parsed.violations, ...validateMetadata(parsed.metadata, schema)]
