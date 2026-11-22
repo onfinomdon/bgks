@@ -296,6 +296,7 @@ export function buildArticleIndex(rootDir, options = {}) {
   const schema = loadSchema(schemaPath);
   const relativeRoot = contentRoot.replace(/\\/g, '/').replace(/\/+$/, '');
   const parseOptions = { delimiter, titleSeparator, extension, minYear, maxYear, categoryRules, defaultCategory };
+  const filenames = collectArticles(path.resolve(rootDir, relativeRoot), extension);
 
   const entries = [];
   const bySlug = new Map();
