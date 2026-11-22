@@ -377,16 +377,15 @@ export function buildIncrementalIndex(rootDir, options = {}) {
     return { index, state: makeState({ statePath, relativeRoot, policy, generatedAt, records, index }), statePath: absoluteState };
   }
 
-  entries.sort((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
-  return {
-    version: INDEX_VERSION,
-    generatedAt,
-    contentRoot: relativeRoot,
-    totalFiles: filenames.length,
-    indexed: entries.length,
-    issues,
-    byCategory,
-    entries,
+  const schema = loadSchema(schemaPath);
+  const parseOptions = {
+    delimiter: rest.delimiter ?? '---',
+    titleSeparator: rest.titleSeparator ?? '✅',
+    extension,
+    minYear: rest.minYear ?? 1900,
+    maxYear: rest.maxYear ?? 2100,
+    categoryRules: rest.categoryRules ?? [],
+    defaultCategory: rest.defaultCategory ?? '综合资讯',
   };
 }
 
