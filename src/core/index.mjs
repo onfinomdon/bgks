@@ -300,13 +300,17 @@ export function buildArticleIndex(rootDir, options = {}) {
 
   const records = filenames.map((filename) => {
     const file = `${relativeRoot}/${filename}`;
-    let content;
-    try {
-      content = fs.readFileSync(path.join(absoluteContent, filename), 'utf8');
-    } catch (error) {
-      issues.push({ file, issues: ['READ_FAILED'] });
-      continue;
-    }
+    const content = readContent(rootDir, file);
+    const result = analyzeDocument({
+      filename,
+      relativeFile: file,
+      content,
+      schema,
+      parseOptions,
+      includeInvalid,
+    });
+    return { file, checksum: sha256(content), ...result };
+  });
 
     let parsed;
     let derived;
