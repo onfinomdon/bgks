@@ -435,6 +435,6 @@ export function writeIndex(rootDir, index, indexPath) {
   }
   const absolutePath = path.resolve(rootDir, indexPath);
   fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
-  fs.writeFileSync(absolutePath, `${JSON.stringify(index, null, 2)}\n`, 'utf8');
+  fs.writeFileSync(absolutePath, `${JSON.stringify(toPublicIndex(index), null, 2)}\n`, 'utf8');
   return absolutePath;
 }
