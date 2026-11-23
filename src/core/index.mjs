@@ -438,3 +438,54 @@ export function writeIndex(rootDir, index, indexPath) {
   fs.writeFileSync(absolutePath, `${JSON.stringify(toPublicIndex(index), null, 2)}\n`, 'utf8');
   return absolutePath;
 }
+
+export function writeIndexState(statePath, state) {
+  if (!statePath) {
+    throw new CoreError('INDEX_CONFIG_MISSING', 'An index state path is required');
+  }
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
+  return statePath;
+}
+
+export function renderIndexMarkdown(index) {
+  const lines = [
+    '# 文章目录索引',
+    '',
+    `- 生成时间：${index.generatedAt}`,
+    `- 扫描文章数：${index.totalFiles}`,
+    `- 已索引文章数：${index.indexed}`,
+    `- 重建模式：${index.rebuild?.mode ?? 'full'}`,
+    '',
+    '## 分类统计',
+    '',
+    '| 分类 | 文章数 |',
+    '| --- | ---: |',
+  ];
+  for (const [category, count] of Object.entries(index.byCategory ?? {})) {
+    lines.push(`| ${category} | ${count} |`);
+  }
+  lines.push('', '## 标题去重结果', '');
+  if ((index.duplicateTitles ?? []).length === 0) {
+    lines.push('无重复标题。', '');
+  } else {
+    lines.push('| 文件 | 标题 | Slug | 首次出现 |', '| --- | --- | --- | --- |');
+    for (const item of index.duplicateTitles) {
+      lines.push(`| ${item.file} | ${item.title} | ${item.slug} | ${item.firstSeen ?? ''} |`);
+    }
+    lines.push('');
+  }
+  lines.push('## 失效引用报告', '');
+  if ((index.brokenReferences ?? []).length === 0) {
+    lines.push('无失效引用。', '');
+  } else {
+    lines.push('| 文件 | 引用 |', '| --- | --- |');
+    for (const item of index.brokenReferences) {
+      for (const ref of item.references) {
+        lines.push(`| ${item.file} | ${ref.kind}: ${ref.target} |`);
+      }
+    }
+    lines.push('');
+  }
+  return lines.join('\n');
+}
