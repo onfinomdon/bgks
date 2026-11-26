@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "schema": "config/metadata-schema.json",
+  "sets": {
+    "valid": {
+      "description": "Canonical frontmatter-free documents that backfill cleanly",
+      "files": [
+        "2026财经观察：市场综述-环球财经.md",
+        "2026科普教程：入门讲解-百科图鉴.md"
+      ]
+    },
+    "invalid": {
+      "description": "Documents with unclosed frontmatter, malformed lines, duplicate keys or schema violations",
+      "files": [
+        "2026热点快报：未闭合-测试源.md",
+        "2026评测推荐：畸形行-测试源.md",
+        "2026专栏访谈：重复键-测试源.md",
+        "2026综合资讯：类型错误-测试源.md"
+      ]
+    },
+    "edge-case": {
+      "description": "Valid frontmatter with empty body or broken local references",
+      "files": [
+        "2026第一观察：边界空正文-测试源.md",
+        "2026第一科普：失效引用-测试源.md"
+      ]
+    }
+  },
+  "path-traversal": {
+    "manifest": {
+      "version": 1,
+      "generatedAt": "2026-12-03T00:00:00.000Z",
+      "year": "2026",
+      "sourceRoot": ".",
+      "targetRoot": "content/articles/2026/",
+      "count": 1,
+      "entries": [
+        {
+          "source": "{2026逃逸.md",
+          "target": "content/articles/2026/../../outside.md",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    "config": {
+      "version": 1,
+      "year": "2026",
+      "paths": {
+        "contentRoot": "../outside/articles",
+        "manifest": "metadata/file-manifest.json",
+        "schema": "config/metadata-schema.json",
+        "reportJson": "metadata/frontmatter-report.json",
+        "reportMarkdown": "metadata/frontmatter-report.md",
+        "index": "metadata/article-index.json",
+        "indexMarkdown": "metadata/article-index.md",
+        "indexState": "metadata/index-state.json"
+      }
+    }
+  }
+}
