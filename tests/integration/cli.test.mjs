@@ -19,3 +19,23 @@ function capture() {
     get err() { return err; },
   };
 }
+
+function makeTempRoot() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bgks-cli-'));
+  fs.mkdirSync(path.join(root, 'config'), { recursive: true });
+  for (const file of ['runtime.json', 'metadata-schema.json']) {
+    fs.copyFileSync(path.join(ROOT, 'config', file), path.join(root, 'config', file));
+  }
+  return { root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
+}
+
+test('CLI help and invalid argument handling exit cleanly', () => {
+  const io = capture();
+  assert.equal(main(['--help'], io), 0);
+  assert.equal(main(), 0);
+  const invalid = capture();
+  const result = main(['missing-command'], invalid);
+  assert.equal(result.exitCode, 1);
+  assert.equal(result.error.code, 'UNKNOWN_COMMAND');
+  assert.ok(invalid.err.includes('Unknown command'));
+});
