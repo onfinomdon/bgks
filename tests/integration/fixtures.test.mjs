@@ -77,3 +77,23 @@ test('invalid fixtures produce specific parse and schema violation codes', () =>
     temp.cleanup();
   }
 });
+
+test('edge-case fixtures exercise empty body and broken local references in index assembly', () => {
+  const temp = makeTempRoot();
+  try {
+    const contentRoot = 'content/articles/2026';
+    copyFixtureSet('edge-case', path.join(temp.root, contentRoot));
+    const index = buildIncrementalIndex(temp.root, { contentRoot, schemaPath: SCHEMA_PATH, policy: 'full' });
+    assert.equal(index.index.totalFiles, 2);
+    assert.equal(index.index.indexed, 2);
+    // The declared checksum of the empty-body fixture is intentionally wrong.
+    assert.ok(index.index.issues.some((entry) => entry.issues.includes('VALUE_MISMATCH:checksum')));
+    const refFile = 'content/articles/2026/2026第一科普：失效引用-测试源.md';
+    const broken = index.index.brokenReferences.find((entry) => entry.file === refFile);
+    assert.ok(broken);
+    assert.deepEqual(broken.references.map((ref) => `${ref.kind}:${ref.target}`), ['link:./missing.md']);
+    assert.ok(fs.readFileSync(renderIndexMarkdown(index.index), 'utf8').includes('失效引用报告'));
+  } finally {
+    temp.cleanup();
+  }
+});
