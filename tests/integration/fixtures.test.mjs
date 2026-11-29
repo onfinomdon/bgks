@@ -53,3 +53,27 @@ test('valid fixtures backfill cleanly and pass schema + conflict checks', () => 
     temp.cleanup();
   }
 });
+
+test('invalid fixtures produce specific parse and schema violation codes', () => {
+  const temp = makeTempRoot();
+  try {
+    const contentRoot = 'content/articles/2026';
+    copyFixtureSet('invalid', path.join(temp.root, contentRoot));
+    const report = backfillFrontmatter(temp.root, { contentRoot, schemaPath: SCHEMA_PATH, mode: 'check' });
+    assert.equal(report.totalFiles, 4);
+    assert.equal(report.valid, 0);
+    assert.equal(report.issues, 4);
+    const byFile = new Map(report.entries.map((entry) => [path.basename(entry.file), entry.issues]));
+    assert.ok(byFile.get('2026热点快报：未闭合-测试源.md').includes('FRONTMATTER_UNCLOSED'));
+    assert.ok(byFile.get('2026评测推荐：畸形行-测试源.md').some((issue) => issue.startsWith('malformed-line:')));
+    assert.ok(byFile.get('2026专栏访谈：重复键-测试源.md').includes('duplicate:title'));
+    const schemaIssues = byFile.get('2026综合资讯：类型错误-测试源.md');
+    assert.ok(schemaIssues.includes('type:published_year'));
+    assert.ok(schemaIssues.includes('pattern:slug'));
+    assert.ok(schemaIssues.includes('enum:status'));
+    assert.ok(schemaIssues.includes('unknown:extra'));
+    assert.ok(schemaIssues.some((issue) => issue.startsWith('VALUE_MISMATCH:')));
+  } finally {
+    temp.cleanup();
+  }
+});
