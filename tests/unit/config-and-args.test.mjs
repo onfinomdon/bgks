@@ -98,3 +98,32 @@ test('parseArguments parses commands, options and reports explicit errors', () =
   assert.ok(help.includes('--dry-run'));
   assert.ok(COMMON_OPTIONS.some((option) => option.flag === '--root'));
 });
+
+test('error hierarchy carries stable codes and cause', () => {
+  const cause = new Error('root cause');
+  const e1 = new CoreError('E1', 'core', cause);
+  const e2 = new NormalizationError('E2', 'normalization', e1);
+  const e3 = new MetadataError('E3', 'metadata', e2);
+  assert.equal(e1.cause, cause);
+  assert.equal(e2.code, 'E2');
+  assert.equal(e2.name, 'NormalizationError');
+  assert.ok(e3 instanceof CoreError);
+  assert.equal(e3.code, 'E3');
+});
+
+test('createLogger respects levels, prefixes and injectable streams', () => {
+  let out = '';
+  let err = '';
+  const stdout = { write: (s) => { out += s; } };
+  const stderr = { write: (s) => { err += s; } };
+  const logger = createLogger({ level: 'warn', prefix: 'bgks', stdout, stderr, timestamp: () => 'TS' });
+  logger.info('ignored');
+  logger.warn('careful');
+  logger.error('failed', { code: 'X' });
+  assert.equal(out, '');
+  assert.equal(err, '[TS] [bgks][warn] careful\n[TS] [bgks][error] failed {"code":"X"}\n');
+  assert.equal(formatLogLine({ level: 'debug', prefix: '', message: 'm' }), '[debug] m');
+  assert.throws(() => createLogger({ level: 'trace' }), { code: 'INVALID_LOG_LEVEL' });
+  logger.child('sub').warn('nested');
+  assert.ok(err.includes('[bgks:sub][warn] nested'));
+});
