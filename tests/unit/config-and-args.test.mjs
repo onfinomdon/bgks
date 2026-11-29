@@ -75,3 +75,26 @@ test('loadRuntimeConfig rejects malformed config files with CONFIG_INVALID', () 
     traversal.cleanup();
   }
 });
+
+test('parseArguments parses commands, options and reports explicit errors', () => {
+  assert.deepEqual(parseArguments(['migrate', '--dry-run', '--year', '2025'], COMMANDS), {
+    command: 'migrate',
+    root: undefined,
+    configPath: undefined,
+    year: '2025',
+    logLevel: undefined,
+    help: false,
+    dryRun: true,
+  });
+  assert.equal(parseArguments(['-h'], COMMANDS).help, true);
+  assert.equal(parseArguments(['verify', '--help'], COMMANDS).help, true);
+  assert.throws(() => parseArguments([], COMMANDS), { code: 'MISSING_COMMAND' });
+  assert.throws(() => parseArguments(['unknown'], COMMANDS), { code: 'UNKNOWN_COMMAND' });
+  assert.throws(() => parseArguments(['--unknown'], COMMANDS), { code: 'UNKNOWN_OPTION' });
+  assert.throws(() => parseArguments(['migrate', '--year'], COMMANDS), { code: 'MISSING_OPTION_VALUE' });
+  assert.throws(() => parseArguments(['migrate', '--year', '--dry-run'], COMMANDS), { code: 'MISSING_OPTION_VALUE' });
+  const help = renderHelp(COMMANDS, { configPath: 'config/runtime.json', year: '2026' });
+  assert.ok(help.includes('Usage:'));
+  assert.ok(help.includes('--dry-run'));
+  assert.ok(COMMON_OPTIONS.some((option) => option.flag === '--root'));
+});
