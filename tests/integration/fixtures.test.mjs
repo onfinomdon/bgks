@@ -97,3 +97,44 @@ test('edge-case fixtures exercise empty body and broken local references in inde
     temp.cleanup();
   }
 });
+
+test('migration + frontmatter + incremental index pipeline is reproducible from braced fixtures', () => {
+  const temp = makeTempRoot();
+  try {
+    const contentRoot = 'content/articles';
+    const sourceName = '{2026财经观察：市场综述-环球财经.md';
+    fs.copyFileSync(path.join(FIXTURES, 'valid', sourceName.slice(1)), path.join(temp.root, sourceName));
+
+    const migrated = migrateCorpus(temp.root, { contentRoot, year: '2026' });
+    assert.equal(migrated.migrated, 1);
+    assert.equal(migrated.status, 'completed');
+    const verified = verifyMigration(temp.root, { contentRoot, year: '2026' });
+    assert.equal(verified.ok, true);
+    assert.equal(verified.checked, 1);
+
+    const yearRoot = `${contentRoot}/2026`;
+    backfillFrontmatter(temp.root, { contentRoot: yearRoot, schemaPath: SCHEMA_PATH, mode: 'backfill' });
+    const statePath = 'metadata/index-state.json';
+    const first = buildIncrementalIndex(temp.root, { contentRoot: yearRoot, schemaPath: SCHEMA_PATH, policy: 'incremental', statePath });
+    assert.equal(first.index.rebuild.rebuilt, 1);
+    assert.equal(first.index.indexed, 1);
+    writeIndexState(first.statePath, first.state);
+    writeIndex(temp.root, first.index, 'metadata/article-index.json');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(temp.root, 'metadata/article-index.json'), 'utf8')).indexed, 1);
+
+    const unchanged = buildIncrementalIndex(temp.root, { contentRoot: yearRoot, schemaPath: SCHEMA_PATH, policy: 'incremental', statePath });
+    assert.equal(unchanged.index.rebuild.reused, 1);
+    assert.equal(unchanged.index.rebuild.rebuilt, 0);
+    assert.deepEqual(unchanged.index.entries, first.index.entries);
+
+    // Modify one file; incremental rebuild must only re-parse that file.
+    const articlePath = path.join(temp.root, yearRoot, sourceName.slice(1));
+    fs.appendFileSync(articlePath, '新增段落 ✅ 更新后的正文。\n', 'utf8');
+    const changed = buildIncrementalIndex(temp.root, { contentRoot: yearRoot, schemaPath: SCHEMA_PATH, policy: 'auto', statePath });
+    assert.equal(changed.index.rebuild.rebuilt, 1);
+    assert.equal(changed.index.rebuild.reused, 0);
+    assert.notEqual(changed.index.entries[0].checksum, first.index.entries[0].checksum);
+  } finally {
+    temp.cleanup();
+  }
+});
