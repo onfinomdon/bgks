@@ -43,3 +43,35 @@ test('assertSafeRelativePath normalizes separators and rejects traversal/absolut
   assert.throws(() => assertSafeRelativePath('content/../escape'), { code: 'CONFIG_INVALID' });
   assert.throws(() => assertSafeRelativePath('content\0bad'), { code: 'CONFIG_INVALID' });
 });
+
+test('loadRuntimeConfig validates shipped config and override boundaries', () => {
+  const config = loadRuntimeConfig({ rootDir: ROOT });
+  assert.equal(config.year, '2026');
+  assert.equal(config.filename.extension, '.md');
+  assert.equal(config.commands.index.rebuildPolicy, 'auto');
+  assert.equal(resolveRuntimePath(config, 'schema'), path.join(ROOT, 'config', 'metadata-schema.json'));
+  const rules = loadCategoryRules(path.join(ROOT, 'config', 'metadata-schema.json'));
+  assert.ok(rules.rules.length > 0);
+  assert.equal(rules.defaultCategory, '综合资讯');
+  assert.equal(rules.delimiter, '---');
+
+  assert.throws(() => loadRuntimeConfig({ rootDir: ROOT, overrides: { year: '26' } }), { code: 'CONFIG_INVALID' });
+  assert.throws(() => loadRuntimeConfig({ rootDir: ROOT, overrides: { logging: { level: 'verbose' } } }), { code: 'CONFIG_INVALID' });
+  assert.throws(() => loadRuntimeConfig({ rootDir: ROOT, overrides: { filename: { minYear: 2100, maxYear: 1900 } } }), { code: 'CONFIG_INVALID' });
+});
+
+test('loadRuntimeConfig rejects malformed config files with CONFIG_INVALID', () => {
+  const bad = withTempConfig({ ...baseConfig(), version: 99 });
+  try {
+    assert.throws(() => loadRuntimeConfig({ rootDir: bad.dir, configPath: bad.configPath }), { code: 'CONFIG_INVALID' });
+    assert.throws(() => loadRuntimeConfig({ rootDir: bad.dir, configPath: path.join(bad.dir, 'absent.json') }), { code: 'CONFIG_UNREADABLE' });
+  } finally {
+    bad.cleanup();
+  }
+  const traversal = withTempConfig((() => { const c = baseConfig(); c.paths.contentRoot = '../outside'; return c; })());
+  try {
+    assert.throws(() => loadRuntimeConfig({ rootDir: traversal.dir, configPath: traversal.configPath }), ConfigError);
+  } finally {
+    traversal.cleanup();
+  }
+});
