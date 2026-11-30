@@ -27,3 +27,27 @@ test('loadSchema reads the shipped schema and rejects unreadable or malformed sc
   assert.deepEqual(schema.properties.status.enum, ALLOWED_STATUSES);
   assert.throws(() => loadSchema(path.join(ROOT, 'config', 'missing-schema.json')), { code: 'SCHEMA_UNREADABLE' });
 });
+
+test('validateMetadata accepts derived valid metadata without violations', () => {
+  const schema = loadSchema(SCHEMA_PATH);
+  const derived = deriveMetadata('2026财经观察：市场综述-环球财经.md', '2026财经观察：市场综述 ✅ 正文');
+  assert.deepEqual(validateMetadata(derived, schema), []);
+  assert.deepEqual(validateMetadata(validMetadata(), schema), []);
+});
+
+test('validateMetadata detects non-object roots, missing fields and unknown fields', () => {
+  const schema = loadSchema(SCHEMA_PATH);
+  assert.deepEqual(validateMetadata(null, schema), ['invalid:root']);
+  assert.deepEqual(validateMetadata([], schema), ['invalid:root']);
+  assert.deepEqual(validateMetadata('text', schema), ['invalid:root']);
+  assert.deepEqual(validateMetadata({}, schema), [
+    'missing:category',
+    'missing:checksum',
+    'missing:published_year',
+    'missing:slug',
+    'missing:source',
+    'missing:status',
+    'missing:title',
+  ]);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), extra: 'x' }, schema), ['unknown:extra']);
+});
