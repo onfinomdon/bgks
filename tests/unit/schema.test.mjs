@@ -8,3 +8,22 @@ import { deriveMetadata } from '../../src/core/markdown.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCHEMA_PATH = path.join(ROOT, 'config', 'metadata-schema.json');
 
+function validMetadata() {
+  return {
+    title: '2026财经观察：市场综述',
+    source: '环球财经',
+    category: '财经观察',
+    published_year: 2026,
+    slug: 'y2026-0123456789ab',
+    checksum: 'a'.repeat(64),
+    status: 'published',
+  };
+}
+
+test('loadSchema reads the shipped schema and rejects unreadable or malformed schemas', () => {
+  const schema = loadSchema(SCHEMA_PATH);
+  assert.ok(Array.isArray(schema.required));
+  assert.deepEqual(schema.required, REQUIRED_FIELDS);
+  assert.deepEqual(schema.properties.status.enum, ALLOWED_STATUSES);
+  assert.throws(() => loadSchema(path.join(ROOT, 'config', 'missing-schema.json')), { code: 'SCHEMA_UNREADABLE' });
+});
