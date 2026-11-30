@@ -67,3 +67,11 @@ test('validateMetadata enforces string length, patterns, enums and integer bound
   assert.deepEqual(validateMetadata({ ...validMetadata(), published_year: 2101 }, schema), ['maximum:published_year']);
   assert.deepEqual(validateMetadata(validMetadata(), { required: [], properties: { title: { type: 'number' } } }), ['type:title']);
 });
+
+test('validateMetadata deduplicates and sorts violations deterministically', () => {
+  const schema = {
+    required: ['title'],
+    properties: { title: { type: 'string', minLength: 3, pattern: '^ok' } },
+  };
+  assert.deepEqual(validateMetadata({ title: 'x', extra: 1 }, schema), ['minLength:title', 'pattern:title', 'unknown:extra']);
+});
