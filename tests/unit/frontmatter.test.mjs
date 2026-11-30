@@ -20,3 +20,31 @@ import {
 } from '../../src/core/markdown.mjs';
 
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
+
+test('parseFrontmatter returns null metadata and original body when no frontmatter is present', () => {
+  const content = '标题 ✅ 正文\r\n第二行\r\n';
+  const result = parseFrontmatter(content);
+  assert.equal(result.metadata, null);
+  assert.equal(result.body, content);
+  assert.deepEqual(result.violations, []);
+});
+
+test('parseFrontmatter preserves CRLF body and normalizes CRLF frontmatter', () => {
+  const file = path.join(FIXTURES, 'valid', '2026科普教程：入门讲解-百科图鉴.md');
+  const content = fs.readFileSync(file, 'utf8');
+  assert.ok(content.includes('\r\n'), 'fixture should use CRLF line endings');
+  const parsed = parseFrontmatter(content);
+  assert.equal(parsed.metadata, null);
+  assert.equal(parsed.body, content);
+  assert.equal(computeChecksum(parsed.body), sha256(content.replace(/\r\n/g, '\n')));
+});
+
+test('parseFrontmatter parses quoted values, skips blanks and reports malformed/duplicate lines', () => {
+  const content = '---\ntitle: "带引号标题"\n\nsource: \'测试源\'\nkey: value\nkey: other\nbroken line\nempty:\n---\n正文\n';
+  const parsed = parseFrontmatter(content);
+  assert.equal(parsed.metadata.title, '带引号标题');
+  assert.equal(parsed.metadata.source, '测试源');
+  assert.equal(parsed.metadata.empty, undefined);
+  assert.deepEqual(parsed.violations, ['duplicate:key', 'malformed-line:8']);
+  assert.equal(parsed.body, '正文\n');
+});
