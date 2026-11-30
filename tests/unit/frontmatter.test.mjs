@@ -87,3 +87,35 @@ test('frontmatter helpers compute stable slug, checksum and canonical format che
   assert.equal(isCanonicalChecksum('A'.repeat(64)), false);
   assert.equal(isCanonicalChecksum('abc'), false);
 });
+
+test('extractFilenameFields and extractTitle enforce filename and title boundaries', () => {
+  const fields = extractFilenameFields('2026财经观察：市场综述-环球财经.md');
+  assert.equal(fields.publishedYear, 2026);
+  assert.equal(fields.source, '环球财经');
+  assert.equal(fields.slug, computeSlug(fields.stem, 2026));
+  assert.throws(() => extractFilenameFields('not-valid.txt'), { code: 'INVALID_FILENAME' });
+  assert.throws(() => extractFilenameFields('no-year-source.md'), { code: 'MISSING_YEAR' });
+  assert.throws(() => extractFilenameFields('1800old-source.md'), { code: 'INVALID_YEAR' });
+  assert.throws(() => extractFilenameFields('2026nosource.md'), { code: 'MISSING_SOURCE' });
+  assert.throws(() => extractFilenameFields('2026empty-.md'), { code: 'MISSING_SOURCE' });
+  assert.equal(extractTitle('标题 ✅ 正文'), '标题');
+  assert.throws(() => extractTitle('✅ 只有分隔符'), { code: 'MISSING_TITLE' });
+  assert.throws(() => extractTitle(''), { code: 'MISSING_TITLE' });
+  assert.equal(extractTitle('标题 ✅ 正文', { titleSeparator: '|' }), '标题 ✅ 正文');
+});
+
+test('classifyCategory, deriveMetadata and findConflicts detect declared/derived divergence', () => {
+  assert.equal(classifyCategory('2026财经观察：市场', [{ category: '财经观察', keywords: ['财经'] }]), '财经观察');
+  assert.equal(classifyCategory('未知标题', [{ category: '财经观察', keywords: ['财经'] }]), '综合资讯');
+  const derived = deriveMetadata('2026财经观察：市场综述-环球财经.md', '2026财经观察：市场综述 ✅ 内容');
+  assert.equal(derived.title, '2026财经观察：市场综述');
+  assert.equal(derived.source, '环球财经');
+  assert.equal(derived.category, '财经观察');
+  assert.equal(derived.status, 'published');
+  assert.deepEqual(findConflicts(derived, derived), []);
+  assert.deepEqual(findConflicts(null, derived), [{ field: '*', expected: null, actual: null, reason: 'MISSING_FRONTMATTER' }]);
+  const conflicts = findConflicts({ ...derived, title: '不同标题' }, derived);
+  assert.equal(conflicts.length, 1);
+  assert.equal(conflicts[0].reason, 'VALUE_MISMATCH');
+  assert.equal(conflicts[0].field, 'title');
+});
