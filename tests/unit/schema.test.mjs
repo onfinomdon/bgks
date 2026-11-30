@@ -51,3 +51,19 @@ test('validateMetadata detects non-object roots, missing fields and unknown fiel
   ]);
   assert.deepEqual(validateMetadata({ ...validMetadata(), extra: 'x' }, schema), ['unknown:extra']);
 });
+
+test('validateMetadata enforces string length, patterns, enums and integer bounds', () => {
+  const schema = loadSchema(SCHEMA_PATH);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), title: '' }, schema), ['minLength:title']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), source: 's'.repeat(61) }, schema), ['maxLength:source']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), slug: 'bad-slug' }, schema), ['pattern:slug']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), checksum: 'Z'.repeat(64) }, schema), ['pattern:checksum']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), category: '未知' }, schema), ['enum:category']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), status: 'archived' }, schema), ['enum:status']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), title: 123 }, schema), ['type:title']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), published_year: '2026' }, schema), ['type:published_year']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), published_year: 2026.5 }, schema), ['type:published_year']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), published_year: 1899 }, schema), ['minimum:published_year']);
+  assert.deepEqual(validateMetadata({ ...validMetadata(), published_year: 2101 }, schema), ['maximum:published_year']);
+  assert.deepEqual(validateMetadata(validMetadata(), { required: [], properties: { title: { type: 'number' } } }), ['type:title']);
+});
