@@ -48,3 +48,29 @@ test('parseFrontmatter parses quoted values, skips blanks and reports malformed/
   assert.deepEqual(parsed.violations, ['duplicate:key', 'malformed-line:8']);
   assert.equal(parsed.body, '正文\n');
 });
+
+test('parseFrontmatter supports custom delimiters and rejects invalid content/delimiter', () => {
+  const parsed = parseFrontmatter('+++\ntitle: 自定义\n+++\n正文', { delimiter: '+++' });
+  assert.deepEqual(parsed.metadata, { title: '自定义' });
+  assert.equal(parsed.body, '正文');
+  assert.throws(() => parseFrontmatter(null), { code: 'CONTENT_INVALID' });
+  assert.throws(() => parseFrontmatter('---\ntitle: x\n---', { delimiter: '' }), { code: 'INVALID_DELIMITER' });
+  assert.throws(() => parseFrontmatter('---\ntitle: x\n无结束行'), { code: 'FRONTMATTER_UNCLOSED' });
+});
+
+test('serializeFrontmatter round-trips metadata and preserves CRLF body', () => {
+  const metadata = { title: '标题', source: '来源', published_year: 2026 };
+  const body = '标题 ✅ 正文\r\n第二行';
+  const serialized = serializeFrontmatter(metadata, body);
+  assert.ok(serialized.startsWith('---\r\n'));
+  assert.deepEqual(parseFrontmatter(serialized).metadata, {
+    title: '标题',
+    source: '来源',
+    published_year: '2026',
+  });
+  assert.equal(parseFrontmatter(serialized).body, body);
+  assert.throws(() => serializeFrontmatter(null, 'x'), { code: 'METADATA_INVALID' });
+  assert.throws(() => serializeFrontmatter([], 'x'), { code: 'METADATA_INVALID' });
+  assert.throws(() => serializeFrontmatter({ 'bad-key': 'v' }, 'x'), { code: 'METADATA_INVALID' });
+  assert.throws(() => serializeFrontmatter({}, null), { code: 'CONTENT_INVALID' });
+});
