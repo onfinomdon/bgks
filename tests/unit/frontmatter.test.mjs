@@ -74,3 +74,16 @@ test('serializeFrontmatter round-trips metadata and preserves CRLF body', () => 
   assert.throws(() => serializeFrontmatter({ 'bad-key': 'v' }, 'x'), { code: 'METADATA_INVALID' });
   assert.throws(() => serializeFrontmatter({}, null), { code: 'CONTENT_INVALID' });
 });
+
+test('frontmatter helpers compute stable slug, checksum and canonical format checks', () => {
+  assert.equal(normalizeBody('a\r\nb'), 'a\nb');
+  assert.equal(sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(computeChecksum('a\r\nb'), computeChecksum('a\nb'));
+  assert.match(computeSlug('2026测试-来源', 2026), /^y2026-[a-f0-9]{12}$/);
+  assert.equal(isCanonicalSlug('y2026-0123456789ab'), true);
+  assert.equal(isCanonicalSlug('y2026-ZZZZZZZZZZZZ'), false);
+  assert.equal(isCanonicalSlug(null), false);
+  assert.equal(isCanonicalChecksum('a'.repeat(64)), true);
+  assert.equal(isCanonicalChecksum('A'.repeat(64)), false);
+  assert.equal(isCanonicalChecksum('abc'), false);
+});
